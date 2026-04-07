@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vote</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f0f0f;
+      color: #f0f0f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .card {
+      background: #1a1a1a;
+      border: 1px solid #2a2a2a;
+      border-radius: 20px;
+      padding: 2.5rem 2rem;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .label {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #555;
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 500;
+      margin-bottom: 0.4rem;
+      color: #f0f0f0;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 2rem;
+    }
+
+    /* Vote buttons */
+    .vote-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+    }
+
+    .vote-btn {
+      padding: 1.5rem 0.5rem;
+      border-radius: 14px;
+      border: 1px solid #2a2a2a;
+      background: #222;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 500;
+      color: #f0f0f0;
+      transition: all 0.15s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vote-btn:hover { background: #2a2a2a; border-color: #444; transform: translateY(-1px); }
+    .vote-btn:active { transform: scale(0.97); }
+
+    .vote-btn .arrow {
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    /* After voting */
+    .feedback {
+      background: #222;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+      font-size: 14px;
+    }
+
+    .feedback strong { color: #f0f0f0; }
+    .feedback p { color: #888; margin-top: 4px; font-size: 13px; }
+
+    /* Live counts */
+    .counts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    .count-box {
+      background: #141414;
+      border: 1px solid #222;
+      border-radius: 12px;
+      padding: 0.85rem;
+    }
+
+    .count-box .count-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #555;
+      margin-bottom: 4px;
+    }
+
+    .count-box .count-num {
+      font-size: 28px;
+      font-weight: 500;
+      color: #f0f0f0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Progress bar */
+    .bar-wrap {
+      background: #1a1a1a;
+      border: 1px solid #222;
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .bar-track {
+      background: #111;
+      border-radius: 999px;
+      height: 8px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: #f0f0f0;
+      border-radius: 999px;
+      transition: width 0.4s ease;
+      width: 50%;
+    }
+
+    .bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #555;
+    }
+
+    /* Reset / Dev section */
+    .dev-zone {
+      border-top: 1px solid #222;
+      padding-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dev-label {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #333;
+    }
+
+    .dev-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dev-btn {
+      flex: 1;
+      padding: 0.5rem;
+      border-radius: 8px;
+      border: 1px solid #2a2a2a;
+      background: transparent;
+      cursor: pointer;
+      font-size: 12px;
+      color: #555;
+      transition: all 0.15s;
+    }
+
+    .dev-btn:hover { background: #2a2a2a; color: #888; }
+    .dev-btn.danger:hover { border-color: #5a1a1a; color: #c44; background: #1a0808; }
+
+    /* Status dot */
+    .status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #444;
+      margin-bottom: 1.5rem;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #333;
+    }
+
+    .dot.connected { background: #3a7a3a; }
+    .dot.error { background: #7a3a3a; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <p class="label">Live vote</p>
+  <h1>Cast your vote</h1>
+  <p class="subtitle">One vote per device. Choose your side.</p>
+
+  <div class="status">
+    <div class="dot" id="status-dot"></div>
+    <span id="status-text">Connecting…</span>
+  </div>
+
+  <!-- Vote buttons (shown before voting) -->
+  <div class="vote-grid" id="vote-section">
+    <button class="vote-btn" onclick="castVote('left')">
+      <span class="arrow">←</span>
+      Left
+    </button>
+    <button class="vote-btn" onclick="castVote('right')">
+      <span class="arrow">→</span>
+      Right
+    </button>
+  </div>
+
+  <!-- Shown after voting -->
+  <div class="feedback" id="feedback-box" style="display:none;">
+    <strong id="feedback-title">Vote recorded!</strong>
+    <p id="feedback-sub"></p>
+  </div>
+
+  <!-- Live counts -->
+  <div class="counts">
+    <div class="count-box">
+      <div class="count-label">← Left</div>
+      <div class="count-num" id="count-left">0</div>
+    </div>
+    <div class="count-box">
+      <div class="count-label">Right →</div>
+      <div class="count-num" id="count-right">0</div>
+    </div>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="bar-wrap">
+    <div class="bar-track">
+      <div class="bar-fill" id="bar-fill"></div>
+    </div>
+    <div class="bar-labels">
+      <span id="bar-pct-left">50%</span>
+      <span id="bar-pct-right">50%</span>
+    </div>
+  </div>
+
+  <!-- Dev / Testing zone -->
+  <div class="dev-zone">
+    <div class="dev-label">⚙ dev tools</div>
+    <div class="dev-btns">
+      <button class="dev-btn" onclick="resetMyVote()">Reset my vote</button>
+      <button class="dev-btn danger" onclick="resetAllVotes()">Reset ALL votes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── Firebase SDK ──────────────────────────────── -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+  /* ══════════════════════════════════════════════════
+     PASTE YOUR FIREBASE CONFIG HERE
+     (Project Settings → Your apps → SDK setup → Config)
+  ══════════════════════════════════════════════════ */
+  const firebaseConfig = {
+    apiKey:            "AIzaSyA6uPV-m9hU2D39kMIXVr_fdvWzCanfncI",
+    authDomain:        "live-vote-9e6a3.firebaseapp.com",
+    databaseURL:       "https://live-vote-9e6a3-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId:         "live-vote-9e6a3",
+    storageBucket:     "live-vote-9e6a3.firebasestorage.app",
+    messagingSenderId: "23569140420",
+    appId:             "1:23569140420:web:8d89f267ef0436f983d791"
+  };
+
+  /* ═════════════════════════════════════════════════ */
+
+  firebase.initializeApp(firebaseConfig);
+  const db     = firebase.database();
+  const votesRef = db.ref('votes');
+  const leftRef  = db.ref('votes/left');
+  const rightRef = db.ref('votes/right');
+
+  const statusDot  = document.getElementById('status-dot');
+  const statusText = document.getElementById('status-text');
+  const voteSection = document.getElementById('vote-section');
+  const feedbackBox = document.getElementById('feedback-box');
+  const feedbackTitle = document.getElementById('feedback-title');
+  const feedbackSub   = document.getElementById('feedback-sub');
+
+  /* ── On load: check localStorage ── */
+  window.addEventListener('DOMContentLoaded', () => {
+    const prev = localStorage.getItem('hasVoted');
+    if (prev) showAlreadyVoted(prev);
+  });
+
+  /* ── Live vote count listener ── */
+  votesRef.on('value', (snap) => {
+    const data = snap.val() || { left: 0, right: 0 };
+    const l = data.left  || 0;
+    const r = data.right || 0;
+    const total = l + r;
+
+    document.getElementById('count-left').textContent  = l;
+    document.getElementById('count-right').textContent = r;
+
+    const pctLeft = total === 0 ? 50 : Math.round((l / total) * 100);
+    document.getElementById('bar-fill').style.width    = pctLeft + '%';
+    document.getElementById('bar-pct-left').textContent  = pctLeft + '%';
+    document.getElementById('bar-pct-right').textContent = (100 - pctLeft) + '%';
+
+    setStatus('connected', 'Live');
+  }, (err) => {
+    setStatus('error', 'Connection error');
+    console.error(err);
+  });
+
+  /* ── Cast vote ── */
+  function castVote(side) {
+    if (localStorage.getItem('hasVoted')) return;
+
+    db.ref('votes/' + side).transaction((current) => (current || 0) + 1)
+      .then(() => {
+        localStorage.setItem('hasVoted', side);
+        voteSection.style.display = 'none';
+        feedbackTitle.textContent = 'Vote recorded!';
+        feedbackSub.textContent   = 'You voted ' + side + '. Thanks for participating.';
+        feedbackBox.style.display = 'block';
+      })
+      .catch((err) => {
+        alert('Vote failed — check Firebase config.\n' + err.message);
+      });
+  }
+
+  function showAlreadyVoted(side) {
+    voteSection.style.display = 'none';
+    feedbackTitle.textContent = 'Already voted';
+    feedbackSub.textContent   = 'You already cast your vote for ' + side + '.';
+    feedbackBox.style.display = 'block';
+  }
+
+  /* ── Dev tools ── */
+  function resetMyVote() {
+    localStorage.removeItem('hasVoted');
+    feedbackBox.style.display = 'none';
+    voteSection.style.display = 'grid';
+    console.log('[DEV] Local vote cleared.');
+  }
+
+  function resetAllVotes() {
+    if (!confirm('Reset ALL vote counts in Firebase to 0?')) return;
+    votesRef.set({ left: 0, right: 0 })
+      .then(() => console.log('[DEV] All votes reset.'))
+      .catch((e) => alert('Reset failed: ' + e.message));
+    resetMyVote();
+  }
+
+  function setStatus(type, text) {
+    statusDot.className = 'dot ' + type;
+    statusText.textContent = text;
+  }
+</script>
+
+</body>
+</html>
