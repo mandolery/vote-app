@@ -311,12 +311,6 @@
   const feedbackTitle = document.getElementById('feedback-title');
   const feedbackSub   = document.getElementById('feedback-sub');
 
-  /* ── On load: check localStorage ── */
-  window.addEventListener('DOMContentLoaded', () => {
-    const prev = localStorage.getItem('hasVoted');
-    if (prev) showAlreadyVoted(prev);
-  });
-
   /* ── Live vote count listener ── */
   votesRef.on('value', (snap) => {
     const data = snap.val() || { left: 0, right: 0 };
@@ -338,28 +332,17 @@
     console.error(err);
   });
 
-  /* ── Cast vote ── */
+  /* ── Cast vote (no per-device lock — user can vote repeatedly) ── */
   function castVote(side) {
-    if (localStorage.getItem('hasVoted')) return;
-
     db.ref('votes/' + side).transaction((current) => (current || 0) + 1)
       .then(() => {
-        localStorage.setItem('hasVoted', side);
-        voteSection.style.display = 'none';
         feedbackTitle.textContent = 'Vote recorded!';
-        feedbackSub.textContent   = 'You voted ' + side + '. Thanks for participating.';
+        feedbackSub.textContent   = 'You voted ' + side + '. Vote again anytime.';
         feedbackBox.style.display = 'block';
       })
       .catch((err) => {
         alert('Vote failed — check Firebase config.\n' + err.message);
       });
-  }
-
-  function showAlreadyVoted(side) {
-    voteSection.style.display = 'none';
-    feedbackTitle.textContent = 'Already voted';
-    feedbackSub.textContent   = 'You already cast your vote for ' + side + '.';
-    feedbackBox.style.display = 'block';
   }
 
   /* ── Dev tools ── */
